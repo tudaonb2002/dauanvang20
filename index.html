@@ -426,7 +426,11 @@ table.t tr.ck{cursor:pointer}table.t tr.ck:hover td{background:#FBF6EE}
 .mb{border:none;border-radius:9px;padding:6px 11px;font-weight:700;font-size:12.5px}
 .mb.r{background:var(--err-l);color:var(--err)}.mb.g{background:var(--ok-l);color:var(--ok)}.mb.v{background:#EEE9FF;color:var(--violet)}
 .bar-in{height:8px;border-radius:9px;background:#F0E8DC;min-width:80px}.bar-in i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#F2CF73,#D23F6A)}
-.swt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.swt button{width:26px;height:26px;border-radius:8px;border:1px solid rgba(0,0,0,.1)}
+.swt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.swt button{width:26px;height:26px;border-radius:8px;border:1px solid rgba(0,0,0,.1)}.swt button.wh{width:auto;padding:0 9px;font-size:12px;font-weight:700;color:var(--muted);border:1.5px solid #D9CDB8}
+.inapp{background:#FFF6DD;border:1.5px solid #F2CF73;border-radius:14px;padding:12px 14px;margin:2px 0 12px;font-size:13.5px;line-height:1.55;color:#5A4210}
+.inapp b{color:#3A2600}.inapp .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.inapp .r .btn{padding:9px 14px;font-size:13.5px}
+.ghelp{margin-top:8px;font-size:12.5px;text-align:center}.ghelp summary{cursor:pointer;color:var(--violet);font-weight:700}
+.ghelp ul{text-align:left;margin:8px 0 0;padding-left:18px;color:var(--muted);line-height:1.6}
 .voters{background:#FBF6EE;font-size:12.5px}
 
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);z-index:400;background:var(--violet-d);color:#fff;padding:12px 20px;border-radius:14px;font-size:14px;opacity:0;transition:.3s;max-width:92vw;box-shadow:0 12px 30px rgba(0,0,0,.25);pointer-events:none}
@@ -908,7 +912,7 @@ const fmt=n=>Number(n||0).toLocaleString('vi-VN');
 const fmtPct=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%';
 const fmtTime=t=>t?new Date(t).toLocaleString('vi-VN',{hour12:false}):'';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const bgOf=(e,i)=>e.bg||PASTELS[(i||0)%PASTELS.length];
+const bgOf=(e,i)=>(S.board&&S.board.config&&S.board.config.whiteBg)?'#FFFFFF':(e.bg||PASTELS[(i||0)%PASTELS.length]);
 const label=e=>(e.type==='logo'?'Logo số ':'Slogan số ')+e.code;
 const kind=t=>t==='logo'?'Logo':'Slogan';
 function store(k,v,sess){try{const st=sess?sessionStorage:localStorage;if(v===undefined)return st.getItem(k);if(v===null)st.removeItem(k);else st.setItem(k,v);}catch(e){return null;}}
@@ -954,7 +958,7 @@ let gisReady=false;
 function initGis(){
   if(gisReady)return true;
   if(!(window.google&&google.accounts&&google.accounts.id))return false;
-  google.accounts.id.initialize({client_id:CFG.GOOGLE_CLIENT_ID,callback:onCredential,auto_select:false,cancel_on_tap_outside:true,ux_mode:'popup',use_fedcm_for_button:true});
+  google.accounts.id.initialize({client_id:CFG.GOOGLE_CLIENT_ID,callback:onCredential,auto_select:false,cancel_on_tap_outside:true,ux_mode:'popup',itp_support:true});
   gisReady=true;return true;
 }
 async function onCredential(resp){
@@ -979,13 +983,33 @@ function logout(expired){
   renderNav();renderStatus();renderList();renderGift();
   if(expired)toast('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại','err');
 }
+function inAppName(){
+  const u=navigator.userAgent||'';
+  if(/Zalo/i.test(u))return 'Zalo';
+  if(/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(u))return /Messenger|MESSENGER/i.test(u)?'Messenger':'Facebook';
+  if(/Instagram/i.test(u))return 'Instagram';
+  if(/Line\//i.test(u))return 'LINE';
+  if(/TikTok|musical_ly|Bytedance/i.test(u))return 'TikTok';
+  if(/Android/i.test(u)&&/; wv\)/.test(u))return 'ứng dụng';
+  return '';
+}
+const isIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function openInChrome(){location.href='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(location.href)+';end';}
+async function copyLink(btn){const u=location.href.split('#')[0];try{await navigator.clipboard.writeText(u);}catch(e){const t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(_){}t.remove();}btn.textContent='✓ Đã sao chép link';}
+function inAppBox(){
+  const a=inAppName();if(!a)return '';
+  return '<div class="inapp">⚠ Bạn đang mở trang trong <b>'+a+'</b>. Google <b>không cho đăng nhập</b> trong trình duyệt của ứng dụng này (sẽ báo lỗi 403).<br>'+
+   (isIOS()?'👉 Bấm nút <b>•••</b> hoặc <b>⋮</b> ở góc màn hình → chọn <b>Mở bằng Safari</b> / <b>Mở bằng trình duyệt</b>.':'👉 Bấm <b>Mở bằng Chrome</b> bên dưới, hoặc bấm <b>⋮</b> ở góc màn hình → <b>Mở bằng trình duyệt</b>.')+
+   '<div class="r">'+(isIOS()?'':'<button class="btn btn-v" type="button" onclick="openInChrome()">Mở bằng Chrome</button>')+'<button class="btn btn-g" type="button" onclick="copyLink(this)">📋 Sao chép link</button></div></div>';
+}
 function openLogin(afterEntryId){
   S.after=afterEntryId||null;
   const name=store('dav20_name')||'',dept=store('dav20_dept')||'';
   openModal('<button class="x" onclick="closeModal()">×</button><div class="dh"><img src="assets/logo-hmuh.png" alt=""><h3>'+(afterEntryId==='gift'?'Đăng nhập để nhận quà':'Đăng nhập để bình chọn')+'</h3><p>Điền thông tin rồi tiếp tục với tài khoản Google</p></div>'+
    '<div class="db"><div class="fld"><label>Họ và tên <i>*</i></label><input id="fName" maxlength="80" autocomplete="name" placeholder="Nguyễn Văn An" value="'+esc(name)+'"></div>'+
    '<div class="fld"><label>Bộ phận làm việc <i>*</i></label><input id="fDept" maxlength="80" list="dl" placeholder="Khoa Dược" value="'+esc(dept)+'"><datalist id="dl">'+DEPTS.map(d=>'<option value="'+esc(d)+'">').join('')+'</datalist></div>'+
-   '<div class="gbox lockd" id="gbox"><div id="gbtn"></div></div><div class="gnote" id="gnote">Điền đủ 2 thông tin bắt buộc để mở nút đăng nhập Google</div></div>');
+   inAppBox()+'<div class="gbox lockd" id="gbox"><div id="gbtn"></div></div><div class="gnote" id="gnote">Điền đủ 2 thông tin bắt buộc để mở nút đăng nhập Google</div>'+
+   '<details class="ghelp"><summary>Không đăng nhập được?</summary><ul><li>Nếu đang mở link trong <b>Zalo / Messenger / Facebook</b>: mở lại bằng <b>Chrome</b> hoặc <b>Safari</b>.</li><li>Bấm nút Google sẽ mở thêm 1 cửa sổ: chọn tài khoản xong, quay lại trang này (không đóng trang).</li><li>Safari: tắt <b>Chặn cửa sổ bật lên</b> (Cài đặt → Safari).</li><li>Vẫn lỗi: tải lại trang hoặc thử trình duyệt khác.</li></ul></details></div>');
   const chk=()=>{const ok=$('fName').value.trim().length>=2&&$('fDept').value.trim().length>=2;$('gbox').classList.toggle('lockd',!ok);$('gnote').textContent=ok?'Mỗi tài khoản Google bình chọn theo hạn mức Ban tổ chức quy định':'Điền đủ 2 thông tin bắt buộc để mở nút đăng nhập Google';if(ok){store('dav20_name',$('fName').value.trim());store('dav20_dept',$('fDept').value.trim());}};
   $('fName').oninput=chk;$('fDept').oninput=chk;chk();
   const render=(n)=>{
@@ -1476,7 +1500,7 @@ function aCtrl(){
   const c=S.admin.config,b=S.admin.board;
   const sw=(k,t,d)=>'<label class="sw"><div><b>'+t+'</b><span>'+d+'</span></div><span class="tg"><input type="checkbox" '+(c[k]?'checked':'')+' onchange="act(\'setConfig\',{config:{'+k+':this.checked}},\'Đã lưu\')"><i></i></span></label>';
   $('ab').innerHTML='<div class="mets"><div class="met"><span>Người đã bình chọn</span><b>'+fmt(b.voters)+'</b></div><div class="met"><span>Tổng phiếu Logo</span><b>'+fmt(b.totals.logo)+'</b></div><div class="met"><span>Tổng phiếu Slogan</span><b>'+fmt(b.totals.slogan)+'</b></div></div>'+
-   '<div class="sws">'+sw('votingOpen','Mở cổng bình chọn','Tắt để dừng nhận phiếu ngay')+sw('showResults','Công bố Top 3 ngay','Bật: hiện Top 1, 2, 3 ngay lập tức. Tắt: giữ kín đến đúng giờ Kết thúc rồi tự động công bố')+sw('showCardVotes','Hiện số phiếu từng bài','Hiện số phiếu và % dưới mỗi bài dự thi')+sw('revealAuthors','Công bố tác giả','Hiện tên người sáng tác')+sw('giftOpen','Hộp quà bí mật','Hiện hộp quà để mọi người gửi dự đoán; hết giờ sẽ mở xem kết quả')+'</div>'+
+   '<div class="sws">'+sw('votingOpen','Mở cổng bình chọn','Tắt để dừng nhận phiếu ngay')+sw('showResults','Công bố Top 3 ngay','Bật: hiện Top 1, 2, 3 ngay lập tức. Tắt: giữ kín đến đúng giờ Kết thúc rồi tự động công bố')+sw('showCardVotes','Hiện số phiếu từng bài','Hiện số phiếu và % dưới mỗi bài dự thi')+sw('revealAuthors','Công bố tác giả','Hiện tên người sáng tác')+sw('whiteBg','Nền trắng cho tất cả bài','Bật: mọi bài dự thi dùng nền trắng. Tắt: dùng màu nền riêng từng bài')+sw('giftOpen','Hộp quà bí mật','Hiện hộp quà để mọi người gửi dự đoán; hết giờ sẽ mở xem kết quả')+'</div>'+
    '<div class="f2"><div class="fld"><label>Số phiếu Logo / 1 tài khoản</label><input type="number" min="0" max="100" id="cL" value="'+c.maxLogoVotes+'"></div><div class="fld"><label>Số phiếu Slogan / 1 tài khoản</label><input type="number" min="0" max="100" id="cS" value="'+c.maxSloganVotes+'"></div></div><div class="f2"><div class="fld"><label>Bắt đầu bình chọn (GMT+7)</label><input type="datetime-local" id="cB" value="'+esc(String(c.startTime||'').replace(' ','T'))+'"></div>'+
    '<div class="fld"><label>Kết thúc bình chọn (GMT+7)</label><input type="datetime-local" id="cD" value="'+esc(String(c.deadline||'').replace(' ','T'))+'"></div></div>'+
    '<div style="font-size:12.5px;color:var(--muted);margin:-4px 0 12px">Giờ nhập theo giờ Việt Nam (GMT+7). Để trống ô Bắt đầu = mở ngay khi bật công tắc; để trống ô Kết thúc = không giới hạn.</div>'+
@@ -1572,7 +1596,7 @@ function editEntry(id,type){
      '<div class="card in" style="width:330px;max-width:100%"><div class="cin"><div class="media sq" id="slPv2" style="min-height:120px;padding:32px 14px 14px"></div></div></div></div></div>')+
    '<div class="fld"><label>'+(L?'Ý tưởng thiết kế':'Thuyết minh / giải nghĩa')+'</label><textarea id="eE" rows="4">'+esc(e.explain)+'</textarea></div>'+
    '<div class="fld"><label>Ảnh minh hoạ cho phần giải nghĩa (tuỳ chọn)</label>'+up('eM','u2')+'</div>'+
-   '<div class="fld"><label>Màu nền dưới bài</label><input type="color" id="eB" value="'+(e.bg||PASTELS[0])+'" style="width:70px;height:40px;padding:2px"><div class="swt">'+PASTELS.map(p=>'<button type="button" style="background:'+p+'" onclick="$(\'eB\').value=\''+p+'\'"></button>').join('')+'</div></div>'+
+   '<div class="fld"><label>Màu nền dưới bài</label><input type="color" id="eB" value="'+(e.bg||PASTELS[0])+'" style="width:70px;height:40px;padding:2px"><div class="swt"><button type="button" class="wh" title="Nền trắng" style="background:#FFFFFF" onclick="$(\'eB\').value=\'#ffffff\'">Trắng</button>'+PASTELS.map(p=>'<button type="button" style="background:'+p+'" onclick="$(\'eB\').value=\''+p+'\'"></button>').join('')+'</div></div>'+
    '<div class="row" style="max-width:420px"><button class="btn btn-g" onclick="$(\'ef\').innerHTML=\'\'">Huỷ</button><button class="btn btn-v" id="eS" onclick="saveEntry(\''+esc(e.id)+'\',\''+e.type+'\','+(e.active?'true':'false')+')">Lưu bài</button></div></div>';
   $('ef').scrollIntoView({behavior:'smooth'});slPrev();
 }
