@@ -410,7 +410,15 @@ section.blk{padding:70px 0 10px;scroll-margin-top:70px}
 table.t{width:100%;border-collapse:collapse;font-size:13.5px}
 table.t th{text-align:left;background:#F6EFE6;color:var(--muted);font-weight:700;padding:9px 10px;position:sticky;top:0;z-index:1}
 table.t td{padding:9px 10px;border-bottom:1px solid #F0E8DC;vertical-align:top}
-table.t tr.del td{color:#AAA39A;text-decoration:line-through}table.t tr.del td.act{text-decoration:none}
+table.t tr.del td{color:#AAA39A;text-decoration:line-through}table.t tr.del td.act,table.t tr.del td.ck{text-decoration:none}
+table.t td.ck,table.t th.ck{width:42px;padding:0;text-align:center;vertical-align:middle}
+table.t td.ck label,table.t th.ck label{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer}
+table.t input[type=checkbox]{width:19px;height:19px;accent-color:var(--rose);cursor:pointer}
+table.t tr.sel td{background:#FFF1F5}
+.bulk{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--violet-d);color:#fff;border-radius:14px;padding:9px 12px;margin-bottom:10px;box-shadow:0 8px 20px rgba(46,35,112,.25);font-size:13.5px}
+.bulk b{font-size:15px}.bulk .sp{flex:1}
+.bulk button{border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px}
+.bulk .bd1{background:#F590AE;color:#fff}.bulk .bd2{background:#E3F5EC;color:var(--ok)}.bulk .bd3{background:rgba(255,255,255,.15);color:#fff}
 table.t tr.ck{cursor:pointer}table.t tr.ck:hover td{background:#FBF6EE}
 .tw-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;max-height:60vh;background:#fff}
 .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
@@ -1321,7 +1329,7 @@ async function openGift(fromBox){
   if(fromBox&&!S.opening){S.opening=true;const g=$('giftEl');g.classList.add('opening');await sleep(520);setTimeout(()=>{g.classList.remove('opening');S.opening=false;},900);}
   if(!S.auth||!S.me||S.auth.exp*1000-Date.now()<60000){openLogin('gift');return;}
   const ended=giftEnded();
-  if(!S.pred||(ended&&!S.pred.ended)||(ended&&S.pred.submitted&&!S.pred.result)){
+  if(!S.pred||S.pred.submitted||(ended&&!S.pred.ended)){
     giftLoading();const r=await api('myPred',{},5);
     if(!r.ok){if(r.code!=='AUTH'){$('dlg').innerHTML=giftFrame('<div class="succ"><h3 style="color:var(--err)">Chưa mở được hộp quà</h3><p>'+esc(r.error||'Vui lòng thử lại.')+'</p><button class="btn btn-v" style="width:100%" onclick="closeModal()">Đóng</button></div>');}return;}
     S.pred=r.data;renderGift();
@@ -1486,10 +1494,38 @@ function aGift(){
     if(r.ranking.length>1){h+='<div class="tw-wrap"><table class="t"><thead><tr><th>#</th><th>Người dự đoán</th><th>Đoán</th><th>Lệch</th><th>Gửi lúc</th></tr></thead><tbody>'+
       r.ranking.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.name)+'</b><br><small>'+esc(x.dept)+' · '+esc(x.email)+'</small></td><td>'+fmt(x.count)+'</td><td>'+fmt(x.diff)+'</td><td>'+fmtTime(x.time)+'</td></tr>').join('')+'</tbody></table></div>';}
     h+='</div>';});
-  h+='<div class="h4">Tất cả dự đoán ('+fmt(P.length)+')</div><div class="tw-wrap"><table class="t"><thead><tr><th>Thời gian</th><th>Người dự đoán</th><th>Logo</th><th>Số người</th><th>Slogan</th><th>Số người</th></tr></thead><tbody>'+
-   P.slice().reverse().map(x=>'<tr><td>'+fmtTime(x.time)+'</td><td><b>'+esc(x.name)+'</b><br><small>'+esc(x.dept)+' · '+esc(x.email)+'</small></td><td>'+esc(x.logo)+'</td><td>'+fmt(x.logoCount)+'</td><td>'+esc(x.slogan)+'</td><td>'+fmt(x.sloganCount)+'</td></tr>').join('')+'</tbody></table></div>'+
-   '<div style="font-size:12.5px;color:var(--muted);margin-top:8px">Dữ liệu nằm ở trang tính <b>DuDoan</b> trong Google Sheet. Muốn cho ai gửi lại, xoá dòng của người đó trong trang tính rồi bấm ↻ Làm mới.</div>';
-  $('ab').innerHTML=h;
+  h+='<div class="h4">Tất cả dự đoán ('+fmt(P.length)+')</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><input class="sel" style="flex:1;min-width:220px" id="pq" placeholder="Tìm họ tên, email, bộ phận…" value="'+esc(S.pQ||'')+'" oninput="S.pQ=this.value;S.pLast=null;aPredBody()"></div><div id="pbulk"></div><div id="pb"></div>'+
+   '<div style="font-size:12.5px;color:var(--muted);margin-top:8px">Xoá dự đoán thì tài khoản đó mở hộp quà sẽ được <b>dự đoán lại từ đầu</b>. Nội dung dự đoán cũ được lưu ở tab 📜 Lịch sử.</div>';
+  $('ab').innerHTML=h;if(!S.pSel)S.pSel=new Set();aPredBody();
+}
+function aPredBody(){
+  const q=(S.pQ||'').toLowerCase(),P=S.admin.preds||[];
+  const list=P.slice().reverse().filter(x=>!q||(x.name+' '+x.email+' '+x.dept+' '+x.logo+' '+x.slogan).toLowerCase().includes(q));
+  [...S.pSel].forEach(e=>{if(!P.some(x=>x.email===e))S.pSel.delete(e);});
+  S.pShown=list.map(x=>x.email);const all=list.length&&list.every(x=>S.pSel.has(x.email));
+  $('pb').innerHTML=list.length?'<div class="tw-wrap"><table class="t"><thead><tr><th class="ck"><label title="Chọn tất cả"><input type="checkbox" id="pAll" '+(all?'checked':'')+' onchange="pSelAll(this.checked)"></label></th><th>Thời gian</th><th>Người dự đoán</th><th>Logo</th><th>Số người</th><th>Slogan</th><th>Số người</th><th></th></tr></thead><tbody>'+
+   list.map((x,i)=>{const on=S.pSel.has(x.email);return '<tr class="'+(on?'sel':'')+'"><td class="ck"><label><input type="checkbox" '+(on?'checked':'')+' onclick="pSelOne(event,'+i+')"></label></td><td>'+fmtTime(x.time)+'</td><td><b>'+esc(x.name)+'</b><br><small>'+esc(x.dept)+' · '+esc(x.email)+'</small></td><td>'+esc(x.logo)+'</td><td>'+fmt(x.logoCount)+'</td><td>'+esc(x.slogan)+'</td><td>'+fmt(x.sloganCount)+'</td><td class="act"><button class="mb r" onclick="predDel([\''+esc(x.email)+'\'])">Xoá</button></td></tr>';}).join('')+'</tbody></table></div>'
+   :'<div style="color:var(--muted);padding:14px 0">Chưa có dự đoán nào.</div>';
+  const n=S.pSel.size;
+  $('pbulk').innerHTML=n?'<div class="bulk"><span>Đã chọn <b>'+fmt(n)+'</b> dự đoán</span><span class="sp"></span><button class="bd1" onclick="predDel([...S.pSel])">🗑 Xoá '+fmt(n)+' dự đoán</button><button class="bd3" onclick="S.pSel.clear();S.pLast=null;aPredBody()">Bỏ chọn</button></div>':'';
+}
+function pSelOne(ev,i){
+  const ids=S.pShown,on=ev.target.checked;
+  if(ev.shiftKey&&S.pLast!=null){const a=Math.min(S.pLast,i),b=Math.max(S.pLast,i);for(let k=a;k<=b;k++)on?S.pSel.add(ids[k]):S.pSel.delete(ids[k]);}
+  else on?S.pSel.add(ids[i]):S.pSel.delete(ids[i]);
+  S.pLast=i;aPredBody();
+}
+function pSelAll(on){S.pShown.forEach(e=>on?S.pSel.add(e):S.pSel.delete(e));S.pLast=null;aPredBody();}
+function predDel(emails){
+  const P=S.admin.preds||[],one=emails.length===1?P.find(x=>x.email===emails[0]):null;
+  openModal('<button class="x" onclick="closeModal()">×</button><div class="dh"><h3>Xoá '+(one?'dự đoán của '+esc(one.name):fmt(emails.length)+' dự đoán')+'</h3><p>Tài khoản bị xoá dự đoán sẽ được <b>dự đoán lại</b> khi mở hộp quà. Nội dung cũ được lưu vào Lịch sử.</p></div><div class="db">'+
+   (one?'<div class="gwho" style="margin-top:0"><div><b>'+esc(one.email)+'</b><br>'+esc(one.logo)+' · '+fmt(one.logoCount)+' người<br>'+esc(one.slogan)+' · '+fmt(one.sloganCount)+' người</div></div>':'')+
+   '<div class="fld"><label>Lý do (lưu vào lịch sử)</label><input id="rs" placeholder="Cho phép dự đoán lại…"></div><div class="row"><button class="btn btn-g" onclick="closeModal()">Huỷ</button><button class="btn btn-r" id="rsOk">Xoá dự đoán</button></div></div>');
+  $('rsOk').onclick=async()=>{$('rsOk').disabled=true;$('rsOk').innerHTML='<span class="spin"></span>Đang xoá…';
+    const r=await act('deletePreds',{emails,reason:$('rs').value},null);
+    if(!r){$('rsOk').disabled=false;$('rsOk').innerHTML='Thử lại';return;}
+    closeModal();emails.forEach(e=>S.pSel.delete(e));S.pLast=null;if(S.aTab==='gift')aPredBody();
+    toast('Đã xoá '+fmt(r.removed||0)+' dự đoán. Các tài khoản này có thể dự đoán lại.','ok');};
 }
 function aSite(){
   const c=S.admin.config;
@@ -1561,16 +1597,48 @@ async function dedupe(){const n=dupVotes().length;if(!n)return;if(!confirm('Xoá
   const r=await act('dedupeVotes',{},null);if(r)toast('Đã xoá '+(r.removed||0)+' phiếu trùng','ok');}
 function aVotes(){
   const nd=dupVotes().length;
-  $('ab').innerHTML=(nd?'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#FFF6DD;color:#7A5A10;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13.5px">⚠ Có <b>'+nd+'</b> phiếu trùng (1 tài khoản bầu nhiều lần cho cùng 1 bài). <button class="mb r" onclick="dedupe()">🧹 Xoá phiếu trùng, giữ phiếu đầu tiên</button></div>':'')+'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><input class="sel" style="flex:1;min-width:220px" placeholder="Tìm mã phiếu, email, họ tên, bộ phận…" value="'+esc(S.aQ||'')+'" oninput="S.aQ=this.value;aVotesBody()"><select class="sel" onchange="S.aSt=this.value;aVotesBody()"><option value="all">Tất cả</option><option value="ok" '+(S.aSt==='ok'?'selected':'')+'>Hợp lệ</option><option value="del" '+(S.aSt==='del'?'selected':'')+'>Đã xoá</option></select></div><div id="vb"></div>';
+  if(!S.sel)S.sel=new Set();
+  $('ab').innerHTML=(nd?'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#FFF6DD;color:#7A5A10;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13.5px">⚠ Có <b>'+nd+'</b> phiếu trùng (1 tài khoản bầu nhiều lần cho cùng 1 bài). <button class="mb r" onclick="dedupe()">🧹 Xoá phiếu trùng, giữ phiếu đầu tiên</button></div>':'')+'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><input class="sel" style="flex:1;min-width:220px" placeholder="Tìm mã phiếu, email, họ tên, bộ phận…" value="'+esc(S.aQ||'')+'" oninput="S.aQ=this.value;aVotesBody()"><select class="sel" onchange="S.aSt=this.value;aVotesBody()"><option value="all">Tất cả</option><option value="ok" '+(S.aSt==='ok'?'selected':'')+'>Hợp lệ</option><option value="del" '+(S.aSt==='del'?'selected':'')+'>Đã xoá</option></select></div><div id="bulk"></div><div id="vb"></div>';
   aVotesBody();
 }
-function aVotesBody(){
+function aVotesList(){
   const q=(S.aQ||'').toLowerCase(),st=S.aSt||'all';
-  const list=S.admin.votes.filter(v=>(st==='all'||(st==='ok'?v.status==='HỢP LỆ':v.status!=='HỢP LỆ'))&&(!q||(v.id+' '+v.email+' '+v.name+' '+v.dept+' '+v.label).toLowerCase().includes(q)));
-  let h='<div style="font-size:13px;color:var(--muted);margin-bottom:8px">'+fmt(list.length)+' phiếu</div><div class="tw-wrap"><table class="t"><thead><tr><th>Mã phiếu</th><th>Thời gian</th><th>Người bình chọn</th><th>Bài</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
-  list.slice(0,1500).forEach(v=>{const ok=v.status==='HỢP LỆ';
-    h+='<tr class="'+(ok?'':'del')+'"><td>'+esc(v.id)+'</td><td>'+fmtTime(v.time)+'</td><td><b>'+esc(v.name)+'</b><br><small>'+esc(v.dept)+' · '+esc(v.email)+'</small></td><td>'+esc(v.label)+'</td><td>'+(ok?'<span class="tag ok">Hợp lệ</span>':'<span class="tag no">Đã xoá</span>')+'</td><td class="act">'+(ok?'<button class="mb r" onclick="askReason(\'deleteVote\',\''+esc(v.id)+'\')">Xoá</button>':'<button class="mb g" onclick="askReason(\'restoreVote\',\''+esc(v.id)+'\')">Khôi phục</button>')+'</td></tr>';});
-  $('vb').innerHTML=h+'</tbody></table></div>';
+  return S.admin.votes.filter(v=>(st==='all'||(st==='ok'?v.status==='HỢP LỆ':v.status!=='HỢP LỆ'))&&(!q||(v.id+' '+v.email+' '+v.name+' '+v.dept+' '+v.label).toLowerCase().includes(q)));
+}
+function aVotesBody(){
+  const list=aVotesList(),shown=list.slice(0,1500);S.vShown=shown.map(v=>v.id);
+  const all=shown.length&&shown.every(v=>S.sel.has(v.id));
+  let h='<div style="font-size:13px;color:var(--muted);margin-bottom:8px">'+fmt(list.length)+' phiếu · tích ô bên trái để chọn nhiều phiếu (giữ <b>Shift</b> để chọn liền một dải)</div><div class="tw-wrap"><table class="t"><thead><tr><th class="ck"><label title="Chọn tất cả phiếu đang hiển thị"><input type="checkbox" id="ckAll" '+(all?'checked':'')+' onchange="selAll(this.checked)"></label></th><th>Mã phiếu</th><th>Thời gian</th><th>Người bình chọn</th><th>Bài</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
+  shown.forEach((v,i)=>{const ok=v.status==='HỢP LỆ',on=S.sel.has(v.id);
+    h+='<tr class="'+(ok?'':'del')+(on?' sel':'')+'" data-id="'+esc(v.id)+'"><td class="ck"><label><input type="checkbox" '+(on?'checked':'')+' onclick="selOne(event,'+i+')"></label></td><td>'+esc(v.id)+'</td><td>'+fmtTime(v.time)+'</td><td><b>'+esc(v.name)+'</b><br><small>'+esc(v.dept)+' · '+esc(v.email)+'</small></td><td>'+esc(v.label)+'</td><td>'+(ok?'<span class="tag ok">Hợp lệ</span>':'<span class="tag no">Đã xoá</span>')+'</td><td class="act">'+(ok?'<button class="mb r" onclick="askReason(\'deleteVote\',\''+esc(v.id)+'\')">Xoá</button>':'<button class="mb g" onclick="askReason(\'restoreVote\',\''+esc(v.id)+'\')">Khôi phục</button>')+'</td></tr>';});
+  $('vb').innerHTML=h+'</tbody></table></div>';renderBulk();
+}
+function selOne(ev,i){
+  const ids=S.vShown,id=ids[i],on=ev.target.checked;
+  if(ev.shiftKey&&S.lastSel!=null){const a=Math.min(S.lastSel,i),b=Math.max(S.lastSel,i);for(let k=a;k<=b;k++)on?S.sel.add(ids[k]):S.sel.delete(ids[k]);aVotesBody();}
+  else{on?S.sel.add(id):S.sel.delete(id);const tr=ev.target.closest('tr');tr.classList.toggle('sel',on);$('ckAll').checked=ids.length&&ids.every(x=>S.sel.has(x));renderBulk();}
+  S.lastSel=i;
+}
+function selAll(on){S.vShown.forEach(id=>on?S.sel.add(id):S.sel.delete(id));S.lastSel=null;aVotesBody();}
+function selClear(){S.sel.clear();S.lastSel=null;aVotesBody();}
+function renderBulk(){
+  const byId={};S.admin.votes.forEach(v=>byId[v.id]=v);
+  [...S.sel].forEach(id=>{if(!byId[id])S.sel.delete(id);});
+  const sel=[...S.sel].map(id=>byId[id]),nOk=sel.filter(v=>v.status==='HỢP LỆ').length,nDel=sel.length-nOk;
+  $('bulk').innerHTML=sel.length?'<div class="bulk"><span>Đã chọn <b>'+fmt(sel.length)+'</b> phiếu</span><span class="sp"></span>'+
+   (nOk?'<button class="bd1" onclick="bulkAsk(\'del\')">🗑 Xoá '+fmt(nOk)+' phiếu</button>':'')+(nDel?'<button class="bd2" onclick="bulkAsk(\'ok\')">↩ Khôi phục '+fmt(nDel)+' phiếu</button>':'')+
+   '<button class="bd3" onclick="selClear()">Bỏ chọn</button></div>':'';
+}
+function bulkAsk(st){
+  const del=st==='del',byId={};S.admin.votes.forEach(v=>byId[v.id]=v);
+  const ids=[...S.sel].filter(id=>byId[id]&&(byId[id].status==='HỢP LỆ')===del);
+  openModal('<button class="x" onclick="closeModal()">×</button><div class="dh"><h3>'+(del?'Xoá ':'Khôi phục ')+fmt(ids.length)+' phiếu đã chọn</h3><p>'+(del?'Phiếu bị xoá không còn được tính, nhưng vẫn khôi phục lại được.':'Phiếu vượt hạn mức hoặc trùng bài sẽ được bỏ qua.')+'</p></div><div class="db"><div class="fld"><label>Lý do (lưu vào lịch sử)</label><input id="rs" placeholder="'+(del?'Phiếu không hợp lệ…':'Khôi phục theo yêu cầu…')+'"></div><div class="row"><button class="btn btn-g" onclick="closeModal()">Huỷ</button><button class="btn '+(del?'btn-r':'btn-v')+'" id="rsOk">'+(del?'Xoá '+fmt(ids.length)+' phiếu':'Khôi phục')+'</button></div></div>');
+  $('rsOk').onclick=async()=>{$('rsOk').disabled=true;$('rsOk').innerHTML='<span class="spin"></span>Đang xử lý…';
+    const r=await act('setVotesStatus',{ids,status:st,reason:$('rs').value},null);
+    if(!r){$('rsOk').disabled=false;$('rsOk').innerHTML='Thử lại';return;}
+    closeModal();S.sel.clear();S.lastSel=null;if(S.aTab==='votes')aVotesBody();
+    toast((del?'Đã xoá ':'Đã khôi phục ')+fmt(r.changed||0)+' phiếu'+(r.skipped&&r.skipped.length?' · bỏ qua '+r.skipped.length+' phiếu':''),r.skipped&&r.skipped.length?'err':'ok');
+    if(r.skipped&&r.skipped.length)console.log('Bỏ qua:',r.skipped);};
 }
 function askReason(action,id){
   const del=action==='deleteVote';
