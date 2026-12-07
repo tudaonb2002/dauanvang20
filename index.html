@@ -434,12 +434,13 @@ table.t tr.ck{cursor:pointer}table.t tr.ck:hover td{background:#FBF6EE}
   .hero{padding-top:80px;min-height:0}
   .hero-grid{grid-template-columns:1fr 1fr;gap:0}
   .title{grid-column:1/-1;order:-1}
-  .t-20 .laurel{display:none}
+  .t-20 .laurel{width:56px;height:96px}.t-20 .laurel.l{left:-58px}.t-20 .laurel.r{right:-58px}
   .idea.i2{left:auto;right:4%;top:auto;bottom:2%}
   .st-grid{grid-template-columns:1fr 1fr}
   .st-grid .st:last-child{grid-column:1/-1}
 }
 @media (max-width:640px){
+  .t-20 .laurel{width:44px;height:78px}.t-20 .laurel.l{left:-44px}.t-20 .laurel.r{right:-44px}
   .cvote{flex-wrap:wrap;row-gap:4px}.cvote .bar-in{flex:1 0 100%;min-width:0}
   body{font-size:14.5px}
   .wrap{padding:0 14px}
@@ -484,17 +485,14 @@ table.t tr.ck{cursor:pointer}table.t tr.ck:hover td{background:#FBF6EE}
   .d-rib{padding:12px 24px}
   .admin .dlg{height:96vh}.abody{padding:12px}
 }
-/* Lớp ánh kim cho số 20 trên điện thoại: chỉ đổi độ trong suốt (card đồ hoạ xử lý, không vẽ lại chữ) */
-.t-20 .n{position:relative}
-.t-20 .n::after{content:attr(data-t);position:absolute;inset:0;pointer-events:none;display:none;
-  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.95) 46%,#FFF3C4 52%,transparent 68%);-webkit-background-clip:text;background-clip:text;color:transparent;
-  opacity:0;will-change:opacity}
-@keyframes glint{0%,62%,100%{opacity:0}74%{opacity:1}86%{opacity:0}}
+/* Ánh kim số 20 trên điện thoại: chạy 1 nhịp ngắn rồi nghỉ (đỡ vẽ lại liên tục) */
+@keyframes shineM{0%,62%{background-position:0 0}100%{background-position:-220% 0}}
+.chibi{position:relative}
+.chibi::after{content:"";position:absolute;left:14%;right:14%;bottom:1%;height:22px;border-radius:50%;background:radial-gradient(closest-side,rgba(120,80,140,.22),transparent);z-index:-1;pointer-events:none;display:none}
 /* Điện thoại / màn hình cảm ứng: giữ đủ hiệu ứng, chỉ thay những phần tốn tài nguyên bằng cách vẽ nhẹ hơn */
 @media (max-width:760px),(hover:none){
   body{background-attachment:scroll}
-  .t-20 .n{animation:none;background-position:30% 0;filter:drop-shadow(0 3px 0 #7A4E06)}
-  .t-20 .n::after{display:block;animation:glint 6s ease-in-out infinite}
+  .t-20 .n{animation:shineM 7s ease-in-out infinite;filter:drop-shadow(0 3px 0 #7A4E06)}
   .t-main{filter:drop-shadow(0 3px 0 #7A4E06)}
   .rays{width:110vmax;height:110vmax;animation-duration:120s;will-change:transform}
   .halo,.p1 .frame::before,.p2 .frame::before,.petal,.pill-deco,.chibi,.al-pencil,.as-pen,.p1 .emb{will-change:transform}
@@ -502,7 +500,9 @@ table.t tr.ck{cursor:pointer}table.t tr.ck:hover td{background:#FBF6EE}
   .p3 .frame{animation-duration:8s}
   .nav.solid{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .modal{backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
-  .chibi-svg{filter:drop-shadow(0 10px 14px rgba(120,80,140,.16))}
+  .chibi-svg{filter:none}
+  .chibi{will-change:transform;contain:layout paint}
+  .chibi::after{display:block}
   .p1 .frame{box-shadow:0 0 0 1px rgba(201,154,46,.4),0 16px 36px rgba(201,154,46,.4),0 0 50px rgba(242,207,115,.5);animation:none}
   .card,.card:hover{transition:opacity .4s}
   .card:hover{transform:none}
@@ -872,9 +872,8 @@ function bindTabs(){
   $('listTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tabList=b.dataset.t;[...$('listTabs').children].forEach(x=>x.classList.toggle('on',x===b));renderList();};
 }
 function makePetals(){
-  const small=matchMedia('(max-width:760px),(hover:none)').matches;
-  const h=$('petals');const cols=['#F7B3C8','#FBD3E0','#E6DCFB','#FFE7B0'];
-  for(let i=0;i<(small?7:10);i++){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 20 20');s.setAttribute('class','deco petal');
+    const h=$('petals');const cols=['#F7B3C8','#FBD3E0','#E6DCFB','#FFE7B0'];
+  for(let i=0;i<10;i++){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 20 20');s.setAttribute('class','deco petal');
     s.style.left=(Math.random()*100)+'%';s.style.top='-20px';s.style.animationDuration=(10+Math.random()*10)+'s';s.style.animationDelay=(-Math.random()*20)+'s';
     s.innerHTML='<path d="M10 0 C16 6 16 14 10 20 C4 14 4 6 10 0Z" fill="'+cols[i%4]+'"/>';h.appendChild(s);}
 }
