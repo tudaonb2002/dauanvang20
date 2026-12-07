@@ -963,7 +963,7 @@ let gisReady=false;
 function initGis(){
   if(gisReady)return true;
   if(!(window.google&&google.accounts&&google.accounts.id))return false;
-  google.accounts.id.initialize({client_id:CFG.GOOGLE_CLIENT_ID,callback:onCredential,auto_select:false,cancel_on_tap_outside:true,ux_mode:'popup',itp_support:true});
+  google.accounts.id.initialize({client_id:CFG.GOOGLE_CLIENT_ID,callback:onCredential,auto_select:false,cancel_on_tap_outside:true,ux_mode:'popup',use_fedcm_for_button:true});
   gisReady=true;return true;
 }
 async function onCredential(resp){
