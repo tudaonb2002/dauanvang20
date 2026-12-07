@@ -274,7 +274,7 @@ section.blk{padding:70px 0 10px;scroll-margin-top:70px}
 .search svg{width:18px;height:18px;flex:none;color:var(--muted)}
 .sel{border:1px solid var(--line);background:#FBF6F0;border-radius:14px;padding:11px 14px;outline:none;color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px}
-.grid.sl{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.grid.sl{grid-template-columns:repeat(3,minmax(0,1fr))}
 .card{position:relative;border-radius:20px;padding:3px;background:linear-gradient(160deg,#F2CF73,#E8B4C6 50%,#B9A9F7);box-shadow:var(--sh);transition:transform .25s,box-shadow .25s;opacity:0;transform:translateY(24px)}
 .card.in{opacity:1;transform:none;transition:opacity .6s,transform .6s}
 .card:hover{transform:translateY(-6px);box-shadow:var(--sh2)}
@@ -291,10 +291,10 @@ section.blk{padding:70px 0 10px;scroll-margin-top:70px}
 .media img{position:absolute;inset:0;margin:auto;height:86%;width:auto;max-width:90%;object-fit:contain;transition:transform .35s;mix-blend-mode:multiply}
 .card:hover .media img{transform:scale(1.07)}
 .media .ph{position:relative;color:#A79FBF;font-size:13px}
-.media.sq{height:auto;min-height:220px;padding:40px 22px 26px}
-.media.sq .q{position:relative;font-family:'Dancing Script',cursive;font-weight:700;font-size:28px;line-height:1.3;color:var(--violet-d);text-align:center}
-.sl{display:block;text-wrap:balance}
-.media.sq::after{content:"\201C";position:absolute;left:12px;top:30px;font-family:'Playfair Display',serif;font-size:110px;color:rgba(122,99,224,.12);line-height:1}
+.media.sq{height:auto;min-height:150px;padding:38px 18px 18px}
+.media.sq .q{position:relative;font-family:'Dancing Script',cursive;font-weight:700;font-size:25px;line-height:1.32;color:var(--violet-d);text-align:center}
+.sone{text-wrap:balance}.sline{display:block;text-wrap:balance}
+.media.sq::after{content:"\201C";position:absolute;left:10px;top:22px;font-family:'Playfair Display',serif;font-size:72px;color:rgba(122,99,224,.12);line-height:1}
 .cbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .cbody h3{margin:0;font-size:16px;font-weight:800;color:var(--ink)}
 .cauth{font-size:13px;color:var(--muted)}.cauth b{color:var(--rose)}
@@ -439,6 +439,7 @@ table.t tr.ck{cursor:pointer}table.t tr.ck:hover td{background:#FBF6EE}
   .st-grid{grid-template-columns:1fr 1fr}
   .st-grid .st:last-child{grid-column:1/-1}
 }
+@media (max-width:980px){.grid.sl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){
   .t-20 .laurel{width:44px;height:78px}.t-20 .laurel.l{left:-44px}.t-20 .laurel.r{right:-44px}
   .cvote{flex-wrap:wrap;row-gap:4px}.cvote .bar-in{flex:1 0 100%;min-width:0}
@@ -472,6 +473,7 @@ table.t tr.ck{cursor:pointer}table.t tr.ck:hover td{background:#FBF6EE}
   .p2 .stage .q,.p3 .stage .q{font-size:16px;padding:8px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .grid.sl{grid-template-columns:1fr}
+  .media.sq{min-height:120px;padding:32px 14px 14px}.media.sq .q{font-size:21px}
   .media{height:180px}
   .cbody{padding:10px 10px 12px}.cbody h3{font-size:14px}
   .cact{flex-direction:column}.bd{padding:8px}
@@ -923,10 +925,12 @@ function tick(){
 }
 
 function sloganHtml(t){
-  const tidy=x=>{x=esc(x.trim());const w=x.split(' ');return w.length>=3?w.slice(0,-1).join(' ')+'&nbsp;'+w[w.length-1]:x;};
-  const parts=String(t||'').split(/\s+[–—-]\s+/);
-  if(parts.length<2)return '<span class="sl">'+tidy(parts[0])+'</span>';
-  return parts.map((x,i)=>'<span class="sl">'+tidy(x)+(i<parts.length-1?'&nbsp;–':'')+'</span>').join('');
+  // Admin tự quyết định chỗ xuống dòng: Enter hoặc dấu "|" trong nội dung slogan.
+  // Không có dấu ngắt: giữ liền cả câu, chỉ tự xuống dòng khi quá dài (chia dòng cân đối).
+  const keep=x=>{const w=x.split(/\s+/);return w.length>=3?w.slice(0,-1).map(esc).join(' ')+'&nbsp;'+esc(w[w.length-1]):esc(x);};
+  const lines=String(t||'').replace(/\r/g,'').split(/\n|\|/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean);
+  if(lines.length<=1)return '<span class="sone">'+keep(lines[0]||'')+'</span>';
+  return lines.map(l=>'<span class="sline">'+keep(l)+'</span>').join('');
 }
 function mediaHtml(e){
   if(e.type==='logo')return e.image?'<img src="'+okUrl(e.image)+'" alt="'+esc(label(e))+'" loading="lazy" referrerpolicy="no-referrer">':'<span class="ph">Chưa có ảnh</span>';
@@ -1166,7 +1170,7 @@ function aStats(){
   let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="tabs"><button class="'+(t==='logo'?'on':'')+'" onclick="S.aStat=\'logo\';aStats()">Logo</button><button class="'+(t==='slogan'?'on':'')+'" onclick="S.aStat=\'slogan\';aStats()">Slogan</button></div><div style="font-size:13.5px;color:var(--muted)">Tổng <b style="color:var(--violet-d)">'+fmt(tot)+'</b> phiếu hợp lệ · bấm vào dòng để xem người bầu</div></div>';
   h+='<div class="tw-wrap"><table class="t"><thead><tr><th>Hạng</th><th>Bài</th><th>Tên / Nội dung</th><th>Tác giả</th><th>Số phiếu</th><th>Tỉ lệ</th><th style="min-width:110px"></th></tr></thead><tbody>';
   list.forEach(e=>{
-    h+='<tr class="ck" onclick="S.aOpen[\''+esc(e.id)+'\']=!S.aOpen[\''+esc(e.id)+'\'];aStats()"><td><b>#'+e.rank+'</b></td><td>'+esc(label(e))+'</td><td>'+esc(t==='logo'?e.title:e.text)+'</td><td>'+esc(e.author)+'</td><td><b>'+fmt(e.votes)+'</b> / '+fmt(tot)+'</td><td>'+fmtPct(e.pct)+'</td><td><div class="bar-in"><i style="width:'+Math.min(100,e.pct)+'%"></i></div></td></tr>';
+    h+='<tr class="ck" onclick="S.aOpen[\''+esc(e.id)+'\']=!S.aOpen[\''+esc(e.id)+'\'];aStats()"><td><b>#'+e.rank+'</b></td><td>'+esc(label(e))+'</td><td>'+esc(t==='logo'?e.title:String(e.text).replace(/\s*(\n|\|)\s*/g,' / '))+'</td><td>'+esc(e.author)+'</td><td><b>'+fmt(e.votes)+'</b> / '+fmt(tot)+'</td><td>'+fmtPct(e.pct)+'</td><td><div class="bar-in"><i style="width:'+Math.min(100,e.pct)+'%"></i></div></td></tr>';
     if(S.aOpen[e.id]){const v=vs.filter(x=>x.entryId===e.id);h+='<tr><td colspan="7" class="voters"><div style="max-height:260px;overflow:auto">'+(v.length?v.map((x,i)=>(i+1)+'. <b>'+esc(x.name)+'</b> · '+esc(x.dept)+' · '+esc(x.email)+' · '+fmtTime(x.time)).join('<br>'):'Chưa có phiếu')+'</div></td></tr>';}
   });
   $('ab').innerHTML=h+'</tbody></table></div>';
@@ -1175,24 +1179,29 @@ function aEntries(){
   let h='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-v" onclick="editEntry(null,\'logo\')">+ Thêm Logo</button><button class="btn btn-r" onclick="editEntry(null,\'slogan\')">+ Thêm Slogan</button></div><div id="ef"></div>';
   h+='<div class="tw-wrap"><table class="t"><thead><tr><th>Mã</th><th>Bài</th><th>Xem trước</th><th>Tác giả</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
   S.admin.allEntries.forEach((e,i)=>{
-    const pv=e.type==='logo'?(e.image?'<img src="'+okUrl(e.image)+'" style="height:46px;max-width:90px;object-fit:contain;background:'+bgOf(e,i)+';border-radius:8px;padding:3px" referrerpolicy="no-referrer">':'<span style="color:var(--muted)">(chưa có ảnh)</span>'):'<i>“'+esc(e.text)+'”</i>';
+    const pv=e.type==='logo'?(e.image?'<img src="'+okUrl(e.image)+'" style="height:46px;max-width:90px;object-fit:contain;background:'+bgOf(e,i)+';border-radius:8px;padding:3px" referrerpolicy="no-referrer">':'<span style="color:var(--muted)">(chưa có ảnh)</span>'):'<i>“'+esc(String(e.text).replace(/\s*(\n|\|)\s*/g,' / '))+'”</i>';
     h+='<tr><td>'+esc(e.id)+'</td><td><b>'+esc(label(e))+'</b><br><small>'+esc(e.title)+'</small></td><td>'+pv+'</td><td>'+esc(e.author)+'</td><td>'+(e.active?'<span class="tag ok">Hiển thị</span>':'<span class="tag hd">Đang ẩn</span>')+'</td>'+
        '<td style="white-space:nowrap"><button class="mb v" onclick="editEntry(\''+esc(e.id)+'\')">Sửa</button> <button class="mb '+(e.active?'r':'g')+'" onclick="act(\'toggleEntry\',{id:\''+esc(e.id)+'\'},\'Đã cập nhật\')">'+(e.active?'Ẩn':'Hiện')+'</button></td></tr>';
   });
   $('ab').innerHTML=h+'</tbody></table></div>';
 }
+function slPrev(){const v=$('eX')?$('eX').value:'';['slPv1','slPv2'].forEach((k,i)=>{const el=$(k);if(el)el.innerHTML='<span class="q"'+(i?' style="font-size:21px"':'')+'>'+sloganHtml(v||'Nội dung slogan')+'</span>';});}
 function editEntry(id,type){
   const e=id?S.admin.allEntries.find(x=>x.id===id):{id:'',type:type,code:'',title:'',image:'',text:'',explain:'',explainImage:'',author:'',bg:'',order:'',active:true};
   const L=e.type==='logo';
   const up=(fid,uid)=>'<input type="file" accept="image/*" onchange="uploadImg(this,\''+fid+'\',\''+uid+'\')" style="margin-bottom:6px"><input id="'+fid+'" placeholder="hoặc dán link Google Drive / https://" value="'+esc(fid==='eI'?e.image:e.explainImage)+'"><div id="'+uid+'" style="font-size:12.5px;color:var(--muted)"></div>';
   $('ef').innerHTML='<div style="border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;background:#fff"><div class="h4" style="margin-top:0">'+(id?'Sửa ':'Thêm ')+kind(e.type)+(id?' · '+esc(id):'')+'</div>'+
    '<div class="f2"><div class="fld"><label>Số bài <i>*</i></label><input id="eC" value="'+esc(e.code)+'" placeholder="01"></div><div class="fld"><label>Tên bài (tuỳ chọn)</label><input id="eT" value="'+esc(e.title)+'"></div><div class="fld"><label>Tác giả (ẩn đến khi công bố)</label><input id="eA" value="'+esc(e.author)+'"></div><div class="fld"><label>Thứ tự hiển thị</label><input id="eO" type="number" value="'+esc(e.order)+'"></div></div>'+
-   (L?'<div class="fld"><label>Ảnh logo dự thi</label>'+up('eI','u1')+'</div>':'<div class="fld"><label>Nội dung slogan <i>*</i></label><input id="eX" value="'+esc(e.text)+'"></div>')+
+   (L?'<div class="fld"><label>Ảnh logo dự thi</label>'+up('eI','u1')+'</div>':'<div class="fld"><label>Nội dung slogan <i>*</i></label><textarea id="eX" rows="3" oninput="slPrev()" placeholder="Trọn niềm tin – Vẹn y đức">'+esc(e.text)+'</textarea>'+
+     '<div style="font-size:12.5px;color:var(--muted);margin:4px 0 8px">Bấm <b>Enter</b> (hoặc gõ dấu <b>|</b>) tại chỗ muốn xuống dòng. Không đặt dấu ngắt thì cả câu giữ liền, chỉ tự xuống dòng khi quá dài.</div>'+
+     '<div style="font-size:12.5px;font-weight:700;color:var(--violet-d);margin-bottom:4px">Xem trước trên thẻ (máy tính · điện thoại)</div>'+
+     '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start"><div class="card in" style="width:360px;max-width:100%"><div class="cin"><div class="media sq" id="slPv1"></div></div></div>'+
+     '<div class="card in" style="width:330px;max-width:100%"><div class="cin"><div class="media sq" id="slPv2" style="min-height:120px;padding:32px 14px 14px"></div></div></div></div></div>')+
    '<div class="fld"><label>'+(L?'Ý tưởng thiết kế':'Thuyết minh / giải nghĩa')+'</label><textarea id="eE" rows="4">'+esc(e.explain)+'</textarea></div>'+
    '<div class="fld"><label>Ảnh minh hoạ cho phần giải nghĩa (tuỳ chọn)</label>'+up('eM','u2')+'</div>'+
    '<div class="fld"><label>Màu nền dưới bài</label><input type="color" id="eB" value="'+(e.bg||PASTELS[0])+'" style="width:70px;height:40px;padding:2px"><div class="swt">'+PASTELS.map(p=>'<button type="button" style="background:'+p+'" onclick="$(\'eB\').value=\''+p+'\'"></button>').join('')+'</div></div>'+
    '<div class="row" style="max-width:420px"><button class="btn btn-g" onclick="$(\'ef\').innerHTML=\'\'">Huỷ</button><button class="btn btn-v" id="eS" onclick="saveEntry(\''+esc(e.id)+'\',\''+e.type+'\','+(e.active?'true':'false')+')">Lưu bài</button></div></div>';
-  $('ef').scrollIntoView({behavior:'smooth'});
+  $('ef').scrollIntoView({behavior:'smooth'});slPrev();
 }
 async function saveEntry(id,type,active){
   const v=k=>$(k)?$(k).value:'';$('eS').disabled=true;
