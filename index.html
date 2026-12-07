@@ -831,7 +831,6 @@ table.t tr.ck{cursor:pointer}table.t tr.ck:hover td{background:#FBF6EE}
 
   <section class="blk gift-sec" id="quabimat" style="display:none"><div class="wrap">
     <div class="sh"><span class="scr">Hộp quà</span><h2>BÍ MẬT</h2><div class="flour">✦</div></div>
-    <p class="gift-lead">Dự đoán Logo &amp; Slogan được yêu thích nhất. Người đoán chuẩn nhất mỗi hạng mục sẽ nhận phần quà từ Ban tổ chức!</p>
     <div class="gift" id="giftEl" role="button" tabindex="0" aria-label="Ấn vào đây để nhận phần quà bí mật" onclick="openGift(true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGift(true)}">
       <div class="gift-stage"><div class="gift-rays"></div><div class="gift-glow"></div><span class="tw a">✦</span><span class="tw b">✦</span><span class="tw c">✦</span><span class="tw d">✦</span><span id="giftSvg"></span></div>
       <button class="gift-cta" id="giftCta" type="button" tabindex="-1">🎁 Ấn vào đây để nhận phần quà bí mật</button>
@@ -1304,10 +1303,10 @@ function renderGift(){
   if(!S.board)return;const on=!!S.board.config.giftOpen;
   $('quabimat').style.display=on?'':'none';$('navGift').style.display=on?'':'none';
   if(!on){$('gfab').classList.remove('on');return;}
-  const d=deadline(),p=S.pred;let cta='🎁 Ấn vào đây để nhận phần quà bí mật',sub='Đoán đúng Logo &amp; Slogan được yêu thích nhất để nhận quà';
+  const d=deadline(),p=S.pred;let cta='🎁 Ấn vào đây để nhận phần quà bí mật',sub='Điều bất ngờ đang chờ bạn bên trong ✨';
   if(giftEnded()){cta='🎁 Mở hộp quà để xem kết quả';sub='<b>Đã công bố kết quả!</b> Ấn vào hộp quà để xem bạn có trúng thưởng không';}
   else if(p&&p.submitted){cta='🎁 Xem dự đoán của bạn';sub='Bạn đã gửi dự đoán · kết quả công bố '+(d?'lúc <b>'+vnWhen(d)+'</b>':'khi Ban tổ chức công bố');}
-  else if(d)sub+=' · nhận dự đoán đến <b>'+vnWhen(d)+'</b>';
+  else if(d)sub+=' · hộp quà mở đến <b>'+vnWhen(d)+'</b>';
   $('giftCta').innerHTML=cta;$('giftSub').innerHTML=sub;
 }
 function bindGiftFab(){
