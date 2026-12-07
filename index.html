@@ -907,7 +907,12 @@ const S={board:null,me:null,auth:null,tabTop:'logo',tabList:'logo',busy:false,ad
 /* ---------- tiện ích ---------- */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const okUrl=u=>/^https?:\/\//.test(String(u||''))?esc(u):'';
+/* Ảnh Google Drive: dùng link lh3.googleusercontent.com (Safari/iPhone tải được), lỗi thì tự thử link khác */
+const driveId=u=>{const s=String(u||'');if(!/drive\.google|docs\.google|googleusercontent\.com\/d\//.test(s))return '';const m=s.match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{20,})/);return m?m[1]:'';};
+const okUrl=u=>{const s=String(u||'');if(!/^https?:\/\//.test(s))return '';const id=driveId(s);return esc(id?'https://lh3.googleusercontent.com/d/'+id+'=w1600':s);};
+window.addEventListener('error',ev=>{const t=ev.target;if(!t||t.tagName!=='IMG')return;const id=driveId(t.getAttribute('src'));if(!id)return;
+  const alts=['https://drive.google.com/thumbnail?id='+id+'&sz=w1600','https://drive.google.com/uc?export=view&id='+id],n=+(t.dataset.fb||0);
+  if(n<alts.length){t.dataset.fb=n+1;t.src=alts[n];}},true);
 const fmt=n=>Number(n||0).toLocaleString('vi-VN');
 const fmtPct=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%';
 const fmtTime=t=>t?new Date(t).toLocaleString('vi-VN',{hour12:false}):'';
